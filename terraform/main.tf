@@ -5,10 +5,14 @@ resource "proxmox_vm_qemu" "arr" {
   full_clone  = true
 
   agent   = 1
-  cores   = var.vm_cores
   memory  = var.vm_memory
   scsihw  = "virtio-scsi-single"
   os_type = "cloud-init"
+
+  cpu {
+    cores   = var.vm_cores
+    sockets = 1
+  }
 
   disk {
     slot    = "scsi0"
@@ -16,6 +20,13 @@ resource "proxmox_vm_qemu" "arr" {
     size    = var.vm_disk_size
     storage = var.vm_storage
     discard = true
+  }
+
+  # cloud-init drive — required for ciuser/sshkeys/ipconfig0 to take effect
+  disk {
+    slot    = "ide2"
+    type    = "cloudinit"
+    storage = var.vm_storage
   }
 
   network {
