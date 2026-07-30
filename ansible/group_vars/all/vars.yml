@@ -1,4 +1,31 @@
 # ---------------------------------------------------------------------------
+# Proxmox VM provisioning (used by playbooks/provision.yml)
+# The secret token lives in secrets.yml (gitignored) as pm_api_token_secret.
+# ---------------------------------------------------------------------------
+pm_api_host: proxmoxhost           # Proxmox host (no scheme), e.g. 192.168.2.2
+pm_api_user: terraform@pam         # user that owns the API token
+pm_api_token_id: terraform         # token name (reusing the existing token)
+pm_validate_certs: false           # homelab self-signed cert
+
+pm_node: budka                     # Proxmox node to build on
+pm_template: ubuntu-cloud          # cloud-init template to clone (needs a cloudinit drive)
+pm_storage: local-lvm              # storage for the clone + disk
+pm_root_disk_bus: scsi0            # root disk bus on the template (scsi0/virtio0/sata0)
+
+# VM specs
+vm_name: arr-stack
+vm_cores: 4
+vm_memory: 8192
+vm_disk_size: 40G
+
+# VM networking (cloud-init) — must match inventory ansible_host below
+vm_ip: 192.168.2.50
+vm_cidr: 24
+vm_gateway: 192.168.2.1
+vm_nameserver: 192.168.2.1
+vm_ssh_pubkey_file: ~/.ssh/proxmox.pub
+
+# ---------------------------------------------------------------------------
 # General host bootstrap (used by the `common` role)
 # ---------------------------------------------------------------------------
 username: ubuntu

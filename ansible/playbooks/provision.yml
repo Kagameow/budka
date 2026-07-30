@@ -1,0 +1,87 @@
+---
+# Provision the arr-stack VM on Proxmox (replaces Terraform).
+#
+#   ansible-galaxy collection install -r requirements.yml
+#   pip install 'proxmoxer>=2.3' requests
+#   cp group_vars/all/secrets.yml.example group_vars/all/secrets.yml   # add token
+#   ansible-playbook playbooks/provision.yml
+#
+# The template (pm_template) MUST already have a cloud-init drive (ide2). Use
+# playbooks/prep-template.yml once if you need to add one.
+- name: Provision arr-stack VM on Proxmox
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../group_vars/all/vars.yml
+    - ../group_vars/all/secrets.yml
+  module_defaults:
+    group/community.proxmox.proxmox:
+      api_host: "{{ pm_api_host }}"
+      api_user: "{{ pm_api_user }}"
+      api_token_id: "{{ pm_api_token_id }}"
+      api_token_secret: "{{ pm_api_token_secret }}"
+      validate_certs: "{{ pm_validate_certs }}"
+  tasks:
+    # 1. Clone the template (stays stopped)
+    - name: Clone template into a new VM
+      community.proxmox.proxmox_kvm:
+        node: "{{ pm_node }}"
+        clone: "{{ pm_template }}"
+        name: "{{ vm_name }}"
+        full: true
+        storage: "{{ pm_storage }}"
+        timeout: 300
+        state: present
+      register: clone_result
+
+    # 2. Apply hardware + cloud-init BEFORE first boot
+    - name: Configure hardware and cloud-init
+      community.proxmox.proxmox_kvm:
+        node: "{{ pm_node }}"
+        name: "{{ vm_name }}"
+        cores: "{{ vm_cores }}"
+        memory: "{{ vm_memory }}"
+        agent: enabled=1
+        ciuser: "{{ username }}"
+        sshkeys: "{{ lookup('file', vm_ssh_pubkey_file) }}"
+        ipconfig:
+          ipconfig0: "ip={{ vm_ip }}/{{ vm_cidr }},gw={{ vm_gateway }}"
+        nameservers:
+          - "{{ vm_nameserver }}"
+        state: present
+
+    # 3. Grow the root disk (cloud image auto-expands the FS on boot)
+    - name: Resize root disk
+      community.proxmox.proxmox_disk:
+        api_host: "{{ pm_api_host }}"
+        api_user: "{{ pm_api_user }}"
+        api_token_id: "{{ pm_api_token_id }}"
+        api_token_secret: "{{ pm_api_token_secret }}"
+        validate_certs: "{{ pm_validate_certs }}"
+        vmid: "{{ clone_result.vmid }}"
+        disk: "{{ pm_root_disk_bus }}"
+        size: "{{ vm_disk_size }}"
+        state: resized
+
+    # 4. Start it
+    - name: Start the VM
+      community.proxmox.proxmox_kvm:
+        node: "{{ pm_node }}"
+        name: "{{ vm_name }}"
+        state: started
+
+    - name: Register the new VM for the configure phase
+      ansible.builtin.add_host:
+        name: "{{ vm_name }}"
+        ansible_host: "{{ vm_ip }}"
+        ansible_user: "{{ username }}"
+        groups: arr
+
+- name: Wait for the VM to be reachable over SSH
+  hosts: arr
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        delay: 15
+        timeout: 300

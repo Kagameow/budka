@@ -1,4 +1,7 @@
 ---
+# Install with:  ansible-galaxy collection install -r requirements.yml
+# Also requires on the controller (pip):  proxmoxer>=2.3  requests
 collections:
+  - name: community.proxmox
   - name: ansible.posix
   - name: community.docker
