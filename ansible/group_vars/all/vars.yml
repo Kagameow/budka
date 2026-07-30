@@ -45,5 +45,4 @@ port_qbittorrent: 8080
 port_prowlarr: 9696
 port_radarr: 7878
 port_sonarr: 8989
-port_sonarr_anime: 8990
 port_jellyseerr: 5055

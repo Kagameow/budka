@@ -53,8 +53,7 @@ stack in `/opt/arr`.
 | qBittorrent   | 8080 | Download client                            |
 | Prowlarr      | 9696 | Indexer manager (add Nyaa + AnimeTosho)    |
 | Radarr        | 7878 | Movies                                     |
-| Sonarr        | 8989 | TV shows                                   |
-| Sonarr-anime  | 8990 | Anime (absolute numbering, merged tiers)   |
+| Sonarr        | 8989 | TV shows + anime (one instance)            |
 | Recyclarr     | —    | Auto-applies TRaSH quality/anime profiles  |
 | Jellyseerr    | 5055 | Requests, wired to the Jellyfin LXC        |
 
@@ -63,13 +62,18 @@ Media lives under one NFS mount (`/mnt/media` -> `/data` in containers) so the
 
 ### Anime setup
 
-1. In Prowlarr, add **Nyaa** and **AnimeTosho**, sync indexers to **sonarr-anime**.
+A single Sonarr handles both standard TV and anime (Sonarr v4 manages anime via
+per-series settings, so a second instance isn't needed).
+
+1. In Prowlarr, add **Nyaa** and **AnimeTosho**, sync indexers to Sonarr.
 2. Boot each service once, copy its API key (Settings → General).
 3. Put the keys in `/opt/arr/config/recyclarr/recyclarr.yml`, then:
    ```bash
    cd /opt/arr && docker compose run --rm recyclarr sync
    ```
-   Recyclarr applies the TRaSH anime quality profiles + custom formats.
+   Recyclarr creates both a standard TV profile and an `[Anime]` profile.
+4. For each anime show in Sonarr: set **Series Type = Anime** and assign the
+   `[Anime]` quality profile.
 
 For top-tier anime metadata in Jellyfin, uncomment the **Shoko** service in the
 compose template and add the **Shokofin** plugin to Jellyfin.
