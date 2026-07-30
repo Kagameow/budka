@@ -1,40 +1,35 @@
-terraform {
-  required_providers {
-    proxmox = {
-      source = "telmate/proxmox"
-      version = "3.0.2-rc01"
-    }
-  }
-}
-
-provider "proxmox" {
-  pm_api_url      = "https://proxmoxhost/api2/json"
-  pm_api_token_id          = "terraform@pam!terraform"
-  pm_api_token_secret    = ""
-  pm_tls_insecure = true
-}
-
-resource "proxmox_vm_qemu" "vm-instance" {
-  name        = "vm-instance"
-  target_node = "budka"
-  clone       = "ubuntu-cloud"
+resource "proxmox_vm_qemu" "arr" {
+  name        = var.vm_name
+  target_node = var.target_node
+  clone       = var.clone_template
   full_clone  = true
-  cores       = 2
-  memory      = 4096
+
+  agent   = 1
+  cores   = var.vm_cores
+  memory  = var.vm_memory
+  scsihw  = "virtio-scsi-single"
+  os_type = "cloud-init"
 
   disk {
-    size    = "20G"
-    type    = "disk"
-    storage = "local-lvm"
-    discard = true
     slot    = "scsi0"
+    type    = "disk"
+    size    = var.vm_disk_size
+    storage = var.vm_storage
+    discard = true
   }
 
   network {
-    id       = 0
-    model     = "virtio"
-    bridge    = "vmbr0"
-    firewall  = false
-    link_down = false
+    id     = 0
+    model  = "virtio"
+    bridge = var.vm_bridge
+  }
+
+  # cloud-init
+  ciuser  = var.ci_user
+  sshkeys = var.ci_ssh_public_key
+  ipconfig0 = var.ci_ip_config
+
+  lifecycle {
+    ignore_changes = [network]
   }
 }

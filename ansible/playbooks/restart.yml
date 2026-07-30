@@ -1,0 +1,17 @@
+---
+# ansible-playbook playbooks/restart.yml
+- name: Restart hosts
+  hosts: all
+  become: true
+  tasks:
+    - name: Notify users about the restart
+      ansible.builtin.shell: "echo 'System will restart in 10 seconds' | wall"
+
+    - name: Wait 10 seconds
+      ansible.builtin.pause:
+        seconds: 10
+
+    - name: Reboot
+      ansible.builtin.reboot:
+        msg: "Ansible-triggered reboot"
+        reboot_timeout: 600

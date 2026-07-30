@@ -1,8 +1,49 @@
-username: kagameow
+# ---------------------------------------------------------------------------
+# General host bootstrap (used by the `common` role)
+# ---------------------------------------------------------------------------
+username: ubuntu
 packages:
   - qemu-guest-agent
-  - neofetch
   - htop
   - nano
   - tmux
-  - speedtest-cli
+  - nfs-common
+
+# ---------------------------------------------------------------------------
+# arr stack (used by the `arr` role)
+# ---------------------------------------------------------------------------
+
+# Where the compose project + container configs live on the VM
+arr_stack_dir: /opt/arr
+
+# Linux user/group the containers run as. Match this to the owner of your
+# NFS share so the *arrs can write. `id -u` / `id -g` on the box.
+arr_puid: 1000
+arr_pgid: 1000
+arr_timezone: Europe/Amsterdam
+
+# --- NAS / NFS media storage ---
+# Everything lives under ONE mount so hardlinks + atomic moves work
+# (this is the #1 arr gotcha — downloads and library must share a filesystem).
+nfs_server: 192.168.2.10             # <-- your NAS IP
+nfs_export: /volume1/media           # <-- the exported path on the NAS
+media_mount: /mnt/media              # mountpoint on the VM
+
+# Sub-folders created under media_mount and mapped into containers as /data
+media_subdirs:
+  - downloads
+  - downloads/incomplete
+  - tv
+  - anime
+  - movies
+
+# --- Jellyseerr -> your Jellyfin LXC ---
+jellyfin_url: "http://192.168.2.20:8096"   # <-- your Jellyfin LXC address
+
+# --- Service ports (host side) ---
+port_qbittorrent: 8080
+port_prowlarr: 9696
+port_radarr: 7878
+port_sonarr: 8989
+port_sonarr_anime: 8990
+port_jellyseerr: 5055

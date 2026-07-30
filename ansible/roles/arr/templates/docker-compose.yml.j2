@@ -1,0 +1,115 @@
+# Managed by Ansible (roles/arr) — edit the role/vars, not this file on the host.
+# All services share ONE /data mount so Sonarr/Radarr can hardlink from
+# downloads into the library instead of slow-copying.
+
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WEBUI_PORT={{ port_qbittorrent }}
+    ports:
+      - "{{ port_qbittorrent }}:{{ port_qbittorrent }}"
+      - "6881:6881"
+      - "6881:6881/udp"
+    volumes:
+      - ./config/qbittorrent:/config
+      - {{ media_mount }}:/data
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - "{{ port_prowlarr }}:9696"
+    volumes:
+      - ./config/prowlarr:/config
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - "{{ port_radarr }}:7878"
+    volumes:
+      - ./config/radarr:/config
+      - {{ media_mount }}:/data
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - "{{ port_sonarr }}:8989"
+    volumes:
+      - ./config/sonarr:/config
+      - {{ media_mount }}:/data
+
+  # Dedicated 2nd Sonarr instance for anime (absolute numbering, merged tiers)
+  sonarr-anime:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr-anime
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - "{{ port_sonarr_anime }}:8989"
+    volumes:
+      - ./config/sonarr-anime:/config
+      - {{ media_mount }}:/data
+
+  # Auto-syncs TRaSH-Guides quality profiles + anime custom formats into the *arrs.
+  # Run on demand:  docker compose run --rm recyclarr sync
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:8
+    container_name: recyclarr
+    user: "${PUID}:${PGID}"
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ./config/recyclarr:/config
+    restart: "no"
+
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+    ports:
+      - "{{ port_jellyseerr }}:5055"
+    volumes:
+      - ./config/jellyseerr:/app/config
+
+  # --- Optional: peak anime metadata (Shoko + Shokofin plugin in Jellyfin) ---
+  # shoko:
+  #   image: ghcr.io/shokoanime/server:latest
+  #   container_name: shoko
+  #   restart: unless-stopped
+  #   environment:
+  #     - PUID=${PUID}
+  #     - PGID=${PGID}
+  #     - TZ=${TZ}
+  #   ports:
+  #     - "8111:8111"
+  #   volumes:
+  #     - ./config/shoko:/home/shoko/.shoko
+  #     - {{ media_mount }}:/data

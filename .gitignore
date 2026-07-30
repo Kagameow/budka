@@ -1,4 +1,20 @@
-/ansible/.idea/
+# IDE
+.idea/
+*.iml
+
+# Terraform
 .terraform/
+*.tfstate
+*.tfstate.*
 terraform.tfstate
 terraform.tfstate.backup
+crash.log
+override.tf
+override.tf.json
+*.tfvars
+!*.tfvars.example
+
+# Ansible secrets
+ansible/group_vars/all/secrets.yml
+ansible/**/vault.yml
+*.retry

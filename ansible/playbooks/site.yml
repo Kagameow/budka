@@ -1,0 +1,11 @@
+---
+# Provision the arr-stack VM: base hardening -> Docker -> arr compose stack.
+#   ansible-galaxy collection install -r requirements.yml   # once
+#   ansible-playbook playbooks/site.yml
+- name: Provision arr-stack host
+  hosts: arr
+  become: true
+  roles:
+    - common
+    - docker
+    - arr
