@@ -1,0 +1,24 @@
+---
+# Per-service config directories created under {{ arr_stack_dir }}/config/.
+arr_config_dirs:
+  - name: qbittorrent
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+  - name: prowlarr
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+  - name: radarr
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+  - name: sonarr
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+  - name: jellyseerr
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+  - name: shoko
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+  - name: recyclarr
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"

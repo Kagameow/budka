@@ -1,0 +1,63 @@
+---
+# arr media stack: NFS media mount + Docker Compose deployment.
+# Storage is delegated to the nfs_mount role; container lifecycle to the
+# docker_compose role. This role renders the arr-specific templates and supplies
+# arr-specific values.
+
+- name: Mount media storage and create the shared library tree
+  ansible.builtin.include_role:
+    name: nfs_mount
+  vars:
+    nfs_mounts:
+      - path: "{{ media_mount }}"
+        src: "{{ nfs_server }}:{{ nfs_export }}"
+        opts: "{{ nfs_mount_opts }}"
+        owner: "{{ arr_puid }}"
+        group: "{{ arr_pgid }}"
+        subdirs: "{{ media_subdirs }}"
+
+- name: Create the stack + config directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ arr_stack_dir }}", owner: "{{ username }}", group: "{{ username }}", mode: "0755" }
+    - { path: "{{ arr_stack_dir }}/config/recyclarr", owner: "{{ arr_puid }}", group: "{{ arr_pgid }}", mode: "0755" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Render docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ arr_stack_dir }}/docker-compose.yml"
+    owner: "{{ username }}"
+    group: "{{ username }}"
+    mode: "0644"
+  notify: Recreate arr stack
+
+- name: Render .env
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ arr_stack_dir }}/.env"
+    owner: "{{ username }}"
+    group: "{{ username }}"
+    mode: "0640"
+  notify: Recreate arr stack
+
+- name: Render Recyclarr config (auto-applies TRaSH profiles)
+  ansible.builtin.template:
+    src: recyclarr.yml.j2
+    dest: "{{ arr_stack_dir }}/config/recyclarr/recyclarr.yml"
+    owner: "{{ arr_puid }}"
+    group: "{{ arr_pgid }}"
+    mode: "0644"
+
+- name: Create remaining config directories and bring the stack up
+  ansible.builtin.include_role:
+    name: docker_compose
+  vars:
+    compose_dir: "{{ arr_stack_dir }}"
+    compose_config_dirs: "{{ arr_config_dirs }}"

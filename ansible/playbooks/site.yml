@@ -1,11 +1,17 @@
 ---
-# Provision the arr-stack VM: base hardening -> Docker -> arr compose stack.
+# Configure homelab hosts: base hardening + Docker, then each host's stack.
 #   ansible-galaxy collection install -r requirements.yml   # once
 #   ansible-playbook playbooks/site.yml
-- name: Provision arr-stack host
-  hosts: arr
+
+- name: Base configuration (all managed hosts)
+  hosts: stacks
   become: true
   roles:
     - common
     - docker
+
+- name: Deploy the arr media stack
+  hosts: arr
+  become: true
+  roles:
     - arr

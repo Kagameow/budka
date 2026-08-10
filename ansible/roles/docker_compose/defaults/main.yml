@@ -1,0 +1,17 @@
+---
+# Generic Docker Compose deployment role. The calling stack role renders its own
+# templates, then includes this role to create config dirs and start the stack.
+
+# Directory on the host holding docker-compose.yml, .env and config/.
+compose_dir: /opt/stack
+
+# Ownership of the stack directory (usually the login user).
+compose_owner: "{{ username }}"
+compose_group: "{{ username }}"
+
+# Per-service config directories to create under compose_dir/config/.
+# Each item: { name: <service>, owner: <opt>, group: <opt>, mode: <opt> }
+compose_config_dirs: []
+
+# Image pull policy for docker_compose_v2 (always | missing | never | policy).
+compose_pull: missing

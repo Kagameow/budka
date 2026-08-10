@@ -1,0 +1,29 @@
+---
+# Deploy a Docker Compose stack: create the project + config directories and
+# bring the stack up. Templating of docker-compose.yml / .env / stack configs is
+# done by the calling stack role (so templates resolve from that role), then this
+# role handles directory creation and the compose lifecycle.
+- name: Create stack directory
+  ansible.builtin.file:
+    path: "{{ compose_dir }}"
+    state: directory
+    owner: "{{ compose_owner }}"
+    group: "{{ compose_group }}"
+    mode: "0755"
+
+- name: Create per-service config directories
+  ansible.builtin.file:
+    path: "{{ compose_dir }}/config/{{ item.name }}"
+    state: directory
+    owner: "{{ item.owner | default(compose_owner) }}"
+    group: "{{ item.group | default(compose_group) }}"
+    mode: "{{ item.mode | default('0755') }}"
+  loop: "{{ compose_config_dirs }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Bring the stack up
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_dir }}"
+    state: present
+    pull: "{{ compose_pull }}"

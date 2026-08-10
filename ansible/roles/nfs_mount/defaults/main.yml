@@ -1,0 +1,12 @@
+---
+# Default NFS mount options. Individual mounts may override via item.opts.
+nfs_default_opts: "rw,hard,intr,vers=3,rsize=131072,wsize=131072"
+
+# List of NFS mounts. Each item:
+#   path:    local mountpoint
+#   src:     "server:/export/path"
+#   opts:    (optional) mount options; falls back to nfs_default_opts
+#   owner:   (optional) owner for created subdirs
+#   group:   (optional) group for created subdirs
+#   subdirs: (optional) list of sub-directories to create under path
+nfs_mounts: []
