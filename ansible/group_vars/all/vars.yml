@@ -2,7 +2,7 @@
 # Proxmox VM provisioning (used by playbooks/provision.yml)
 # The secret token lives in secrets.yml (gitignored) as pm_api_token_secret.
 # ---------------------------------------------------------------------------
-pm_api_host: proxmoxhost           # Proxmox host (no scheme), e.g. 192.168.2.2
+pm_api_host: 192.168.2.69          # Proxmox host (no scheme)
 pm_api_user: terraform@pam         # user that owns the API token
 pm_api_token_id: terraform         # token name (reusing the existing token)
 pm_validate_certs: false           # homelab self-signed cert
@@ -23,7 +23,7 @@ vm_ip: 192.168.2.50
 vm_cidr: 24
 vm_gateway: 192.168.2.1
 vm_nameserver: 192.168.2.1
-vm_ssh_pubkey_file: ~/.ssh/proxmox.pub
+vm_ssh_pubkey_file: ~/.ssh/id_ed25519.pub
 
 # ---------------------------------------------------------------------------
 # General host bootstrap (used by the `common` role)
@@ -43,24 +43,37 @@ packages:
 # Where the compose project + container configs live on the VM
 arr_stack_dir: /opt/arr
 
-# Linux user/group the containers run as. Match this to the owner of your
-# NFS share so the *arrs can write. `id -u` / `id -g` on the box.
+# Linux user/group the containers run as. VERIFIED against the UNAS NFS share:
+#   - existing media folders are owned 1000:988, mode drwxrwx--- (group has rw)
+#   - the UNAS squashes NFS writes to uid 977, but GID 988 has rw everywhere
+#   - PGID 988 is the reliable key: it grants write into all existing media +
+#     cross-folder hardlinks (downloads -> movies) were confirmed working.
 arr_puid: 1000
-arr_pgid: 1000
+arr_pgid: 988
 arr_timezone: Europe/Amsterdam
 
-# --- NAS / NFS media storage ---
+# --- NAS / NFS media storage (UNAS Pro) ---
 # Everything lives under ONE mount so hardlinks + atomic moves work
 # (this is the #1 arr gotcha — downloads and library must share a filesystem).
-nfs_server: 192.168.2.10             # <-- your NAS IP
-nfs_export: /volume1/media           # <-- the exported path on the NAS
-media_mount: /mnt/media              # mountpoint on the VM
+#
+# NAS: UNAS Pro at 192.168.1.11, share "kakuli". Cross-subnet (NAS .1.x, VM .2.x)
+# but routing is confirmed working. Export path + client whitelist verified via
+# `showmount -e 192.168.1.11` (allows 192.168.2.50 and 192.168.2.69).
+#
+# The export is the whole "kakuli" share root, so media_mount ends up containing
+# video/, music/, etc. The arr media tree lives under <mount>/video/.
+nfs_server: 192.168.1.11
+nfs_export: /volume/dd4546d9-974b-4777-8e2a-fe7d05df5a6e/.srv/.unifi-drive/kakuli/.data/video
+media_mount: /mnt/media              # mountpoint on the VM (-> /data in containers)
+# vers=3 confirmed working on the Proxmox host mount of the same export.
+nfs_mount_opts: "rw,hard,intr,vers=3,rsize=131072,wsize=131072"
 
-# Sub-folders created under media_mount and mapped into containers as /data
+# Sub-folders created under media_mount and mapped into containers as /data.
+# anime/ and movies/ already exist on the NAS; Ansible reuses them idempotently.
 media_subdirs:
   - downloads
   - downloads/incomplete
-  - tv
+  - shows
   - anime
   - movies
 

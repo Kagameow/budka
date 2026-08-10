@@ -1,7 +1,7 @@
 k3s_cluster:
   vars:
     ansible_user: ubuntu
-    ansible_ssh_private_key_file: /Users/kagameow/.ssh/proxmox
+    ansible_ssh_private_key_file: ~/.ssh/id_ed25519
   children:
     masters:
       hosts:

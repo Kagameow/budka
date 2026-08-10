@@ -10,7 +10,7 @@
     path: "{{ media_mount }}"
     src: "{{ nfs_server }}:{{ nfs_export }}"
     fstype: nfs
-    opts: rw,hard,intr,rsize=131072,wsize=131072
+    opts: "{{ nfs_mount_opts }}"
     state: mounted
 
 - name: Create media sub-directories (shared tree for hardlinks)
