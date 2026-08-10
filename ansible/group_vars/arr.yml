@@ -32,7 +32,7 @@ media_subdirs:
   - movies
 
 # Jellyseerr talks to the Jellyfin LXC here.
-jellyfin_url: "http://192.168.2.20:8096"
+jellyfin_url: "http://192.168.2.88:8096"
 
 # Host-side service ports.
 port_qbittorrent: 8080

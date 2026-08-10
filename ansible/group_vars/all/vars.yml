@@ -26,8 +26,8 @@ vms:
 
 # --- Shared cloud-init networking (applied to every VM) ---
 vm_cidr: 24
-vm_gateway: 192.168.2.1
-vm_nameserver: 192.168.2.1
+vm_gateway: 192.168.2.254
+vm_nameserver: 192.168.2.254
 vm_ssh_pubkey_file: ~/.ssh/id_ed25519.pub
 
 # --- Base host bootstrap (common role) ---
