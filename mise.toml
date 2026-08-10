@@ -1,0 +1,61 @@
+[tools]
+python = "3.14.6"
+uv = "0.12.3"
+
+[settings]
+lockfile = true
+
+[env]
+ANSIBLE_CONFIG = "{{ config_root }}/ansible/ansible.cfg"
+ANSIBLE_COLLECTIONS_PATH = "{{ config_root }}/ansible/collections"
+
+[tasks.bootstrap]
+description = "Install locked Python dependencies and Ansible collections"
+run = """
+uv sync --locked
+uv run ansible-galaxy collection install \
+  -r ansible/requirements.yml \
+  -p ansible/collections
+"""
+
+[tasks.check]
+description = "Validate Python imports, inventory, and playbook syntax"
+depends = ["bootstrap"]
+run = """
+uv run python -c 'import ansible, proxmoxer, requests'
+cd ansible
+uv run --project .. ansible-inventory --graph
+for playbook in playbooks/*.yml; do
+  uv run --project .. ansible-playbook "$playbook" --syntax-check
+done
+"""
+
+[tasks.provision]
+description = "Create VMs defined in the vms list"
+depends = ["bootstrap"]
+run = "cd ansible && uv run --project .. ansible-playbook playbooks/provision.yml"
+
+[tasks.deploy]
+description = "Configure hosts and deploy their stacks"
+depends = ["bootstrap"]
+run = "cd ansible && uv run --project .. ansible-playbook playbooks/site.yml"
+
+[tasks.dry-run]
+description = "Preview host and stack changes"
+depends = ["bootstrap"]
+run = "cd ansible && uv run --project .. ansible-playbook playbooks/site.yml --check --diff"
+
+[tasks.ping]
+description = "Check connectivity to the inventory"
+depends = ["bootstrap"]
+run = "cd ansible && uv run --project .. ansible-playbook playbooks/ping.yml"
+
+[tasks.restart]
+description = "Run the restart playbook"
+depends = ["bootstrap"]
+run = "cd ansible && uv run --project .. ansible-playbook playbooks/restart.yml"
+
+[tasks.prep-template]
+description = "Build the verified Ubuntu cloud template"
+depends = ["bootstrap"]
+run = "cd ansible && uv run --project .. ansible-playbook playbooks/prep-template.yml"

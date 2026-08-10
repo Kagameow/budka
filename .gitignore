@@ -6,3 +6,7 @@
 ansible/group_vars/all/secrets.yml
 ansible/**/vault.yml
 *.retry
+
+# Project tool state
+.venv/
+ansible/collections/

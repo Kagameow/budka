@@ -1,8 +1,4 @@
-# budka homelab — common operations.
-# Run from the repo root. All targets operate on the ansible/ project.
-
-ANSIBLE_DIR := ansible
-PLAYBOOK    := $(ANSIBLE_DIR)/playbooks
+# Budka homelab command aliases. Run from the repository root.
 
 .PHONY: help deps provision deploy ping restart prep-template check
 
@@ -10,24 +6,23 @@ help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-deps: ## Install Ansible Galaxy collections + Python deps
-	cd $(ANSIBLE_DIR) && ansible-galaxy collection install -r requirements.yml
-	pip install 'proxmoxer>=2.3' requests
+deps: ## Install locked Python dependencies + Ansible collections
+	mise run bootstrap
 
 provision: ## Create the VMs on Proxmox (from the vms list)
-	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/provision.yml
+	mise run provision
 
 deploy: ## Configure hosts and deploy their stacks
-	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/site.yml
+	mise run deploy
 
 check: ## Dry-run the deploy (--check --diff)
-	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/site.yml --check --diff
+	mise run dry-run
 
 ping: ## Connectivity check against all hosts
-	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/ping.yml
+	mise run ping
 
 restart: ## Run the restart playbook
-	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/restart.yml
+	mise run restart
 
 prep-template: ## Build the verified Ubuntu 26.04 LTS cloud template
-	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/prep-template.yml
+	mise run prep-template

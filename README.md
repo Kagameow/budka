@@ -32,10 +32,16 @@ budka/
 ## Prerequisites
 
 ```bash
-make deps                                   # collections + Python deps
+brew install mise                          # one-time per Mac
+mise install                               # pinned Python + uv
+mise run bootstrap                         # locked Python deps + collections
 cp ansible/group_vars/all/secrets.yml.example \
    ansible/group_vars/all/secrets.yml       # add the Proxmox API token
 ```
+
+Budka keeps its controller environment project-local: mise pins Python and uv,
+uv owns `.venv` and `uv.lock`, and Galaxy collections install under
+`ansible/collections`. Do not install Ansible globally with Homebrew or pip.
 
 Run `make prep-template` once to build the verified Ubuntu 26.04 LTS template.
 The image build and SHA-256 are pinned in `group_vars/all/vars.yml`; the task is
@@ -44,11 +50,14 @@ idempotent and refuses to overwrite an unrelated or differently-versioned VMID.
 ## Usage
 
 ```bash
-make provision   # create the VMs defined in vms (group_vars/all/vars.yml)
-make deploy      # configure hosts and bring up their stacks
-make check       # dry-run the deploy (--check --diff)
-make help        # list all targets
+mise run check       # imports, inventory, and playbook syntax
+mise run provision   # create VMs defined in group_vars/all/vars.yml
+mise run deploy      # configure hosts and bring up their stacks
+mise run dry-run     # preview deploy changes
 ```
+
+Equivalent `make` aliases remain available (`make deps`, `make provision`,
+`make deploy`, `make check`).
 
 `provision.yml` clones the template, applies CPU/RAM + cloud-init (user, SSH key,
 static IP), resizes the disk, and starts each VM. `site.yml` applies the base
