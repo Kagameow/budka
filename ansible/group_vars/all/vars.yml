@@ -3,8 +3,8 @@
 # The secret token lives in secrets.yml (gitignored) as pm_api_token_secret.
 # ---------------------------------------------------------------------------
 pm_api_host: 192.168.2.69          # Proxmox host (no scheme)
-pm_api_user: terraform@pam         # user that owns the API token
-pm_api_token_id: terraform         # token name (reusing the existing token)
+pm_api_user: ansible@pam           # user that owns the API token
+pm_api_token_id: ansible           # API token name (secret in secrets.yml)
 pm_validate_certs: false           # homelab self-signed cert
 
 pm_node: budka                     # Proxmox node to build on
@@ -86,3 +86,4 @@ port_prowlarr: 9696
 port_radarr: 7878
 port_sonarr: 8989
 port_jellyseerr: 5055
+port_shoko: 8111

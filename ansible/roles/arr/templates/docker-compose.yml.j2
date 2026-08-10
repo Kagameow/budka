@@ -86,17 +86,16 @@ services:
     volumes:
       - ./config/jellyseerr:/app/config
 
-  # --- Optional: peak anime metadata (Shoko + Shokofin plugin in Jellyfin) ---
-  # shoko:
-  #   image: ghcr.io/shokoanime/server:latest
-  #   container_name: shoko
-  #   restart: unless-stopped
-  #   environment:
-  #     - PUID=${PUID}
-  #     - PGID=${PGID}
-  #     - TZ=${TZ}
-  #   ports:
-  #     - "8111:8111"
-  #   volumes:
-  #     - ./config/shoko:/home/shoko/.shoko
-  #     - {{ media_mount }}:/data
+  shoko:
+    image: ghcr.io/shokoanime/server:latest
+    container_name: shoko
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - "{{ port_shoko }}:8111"
+    volumes:
+      - ./config/shoko:/home/shoko/.shoko
+      - {{ media_mount }}:/data

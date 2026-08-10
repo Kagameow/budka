@@ -1,5 +1,5 @@
 ---
-# Provision the arr-stack VM on Proxmox (replaces Terraform).
+# Provision the arr-stack VM on Proxmox.
 #
 #   ansible-galaxy collection install -r requirements.yml
 #   pip install 'proxmoxer>=2.3' requests
