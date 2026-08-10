@@ -1,0 +1,43 @@
+# =============================================================================
+# arr media stack (applies to the 'arr' host group).
+# =============================================================================
+
+# Host directory holding the compose project + per-service config.
+arr_stack_dir: /opt/arr
+
+# UID/GID the containers run as. Chosen to match the UNAS NFS share: media is
+# owned 1000:988 (mode drwxrwx---) and the UNAS squashes NFS writes to uid 977,
+# so GID 988 is what actually grants write access and working hardlinks across
+# the media tree (downloads -> library).
+arr_puid: 1000
+arr_pgid: 988
+arr_timezone: Europe/Amsterdam
+
+# --- NAS / NFS media storage (UNAS Pro) ---
+# Downloads and the library share ONE mount so *arr can hardlink instead of copy.
+# Export path and client whitelist were confirmed with `showmount -e 192.168.1.11`
+# (the export is the whole "kakuli" share; the arr tree lives under /video).
+nfs_server: 192.168.1.11
+nfs_export: /volume/dd4546d9-974b-4777-8e2a-fe7d05df5a6e/.srv/.unifi-drive/kakuli/.data/video
+media_mount: /mnt/media             # mount on the VM; exposed to containers as /data
+nfs_mount_opts: "rw,hard,intr,vers=3,rsize=131072,wsize=131072"
+
+# Sub-directories created under media_mount (mapped into containers as /data).
+# anime/ and movies/ already exist on the NAS and are reused idempotently.
+media_subdirs:
+  - downloads
+  - downloads/incomplete
+  - shows
+  - anime
+  - movies
+
+# Jellyseerr talks to the Jellyfin LXC here.
+jellyfin_url: "http://192.168.2.20:8096"
+
+# Host-side service ports.
+port_qbittorrent: 8080
+port_prowlarr: 9696
+port_radarr: 7878
+port_sonarr: 8989
+port_jellyseerr: 5055
+port_shoko: 8111
