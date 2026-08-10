@@ -1,72 +1,81 @@
 # budka
 
-Homelab infrastructure for a Proxmox node, driven entirely by Ansible. It
-provisions an Ubuntu VM on Proxmox, bootstraps it, and deploys a Docker-based
-*arr media stack backed by NAS storage over NFS. Jellyfin runs separately in its
-own LXC.
+Ansible-managed homelab platform for a Proxmox node. It provisions Ubuntu VMs
+from a cloud-init template, bootstraps them (base packages, hardening, Docker),
+and deploys Docker Compose stacks. The first stack is an *arr media stack backed
+by NAS storage over NFS; Jellyfin runs separately in its own LXC.
 
 ## Layout
 
 ```
 budka/
+├── Makefile                     # common operations (make help)
 └── ansible/
-    ├── inventory/hosts.yml   # Proxmox node + the arr VM
-    ├── group_vars/all/       # provisioning + stack config; secrets.yml (gitignored)
+    ├── inventory/hosts.yml       # Proxmox node + stack hosts (grouped)
+    ├── group_vars/
+    │   ├── all/                  # global config; secrets.yml (gitignored)
+    │   └── arr.yml               # arr stack config (scoped to the arr group)
     ├── playbooks/
-    │   ├── provision.yml     # create the VM on Proxmox (clone template)
-    │   ├── prep-template.yml # optional: build a cloud-init template
-    │   ├── site.yml          # configure the VM: common -> docker -> arr
-    │   ├── ping.yml
-    │   └── restart.yml
-    ├── roles/
-    │   ├── common/           # base packages + SSH/sudo hardening
-    │   ├── docker/           # Docker Engine + Compose plugin
-    │   └── arr/              # NFS mount + arr compose stack
-    └── examples/             # stashed k3s inventory (not used)
+    │   ├── provision.yml         # create VMs on Proxmox (loops the vms list)
+    │   ├── prep-template.yml     # one-time: add a cloud-init drive to a template
+    │   ├── site.yml              # configure hosts + deploy stacks
+    │   ├── ping.yml / restart.yml
+    └── roles/
+        ├── common/               # base packages + SSH/sudo hardening
+        ├── docker/               # Docker Engine + Compose plugin
+        ├── nfs_mount/            # generic: mount NFS shares + create subdirs
+        ├── docker_compose/       # generic: config dirs + compose lifecycle
+        └── stacks/
+            └── arr/              # arr-specific compose + config
 ```
 
 ## Prerequisites
 
 ```bash
-cd ansible
-ansible-galaxy collection install -r requirements.yml
-pip install 'proxmoxer>=2.3' requests
-cp group_vars/all/secrets.yml.example group_vars/all/secrets.yml   # add API token
+make deps                                   # collections + Python deps
+cp ansible/group_vars/all/secrets.yml.example \
+   ansible/group_vars/all/secrets.yml       # add the Proxmox API token
 ```
 
-Edit `group_vars/all/vars.yml` (Proxmox host/token id, node, template, VM IP,
-SSH key) and `inventory/hosts.yml` (node IP, VM IP). The `ubuntu-cloud` template
-must have a cloud-init drive (`ide2`); if it doesn't, run
-`ansible-playbook playbooks/prep-template.yml` once.
+The `pm_template` must have a cloud-init drive (`ide2`); if not, run
+`make prep-template` once.
 
-## 1. Provision the VM
+## Usage
 
 ```bash
-ansible-playbook playbooks/provision.yml
+make provision   # create the VMs defined in vms (group_vars/all/vars.yml)
+make deploy      # configure hosts and bring up their stacks
+make check       # dry-run the deploy (--check --diff)
+make help        # list all targets
 ```
 
-Clones the template, applies CPU/RAM + cloud-init (user, SSH key, static IP),
-resizes the disk, starts the VM, and waits for SSH.
+`provision.yml` clones the template, applies CPU/RAM + cloud-init (user, SSH key,
+static IP), resizes the disk, and starts each VM. `site.yml` applies the base
+roles (`common`, `docker`) to every stack host, then each host's stack role.
 
-## 2. Configure the host + deploy the stack
+## Adding a new stack
 
-```bash
-ansible-playbook playbooks/site.yml
-```
+1. **Compose template** — create `roles/stacks/<name>/templates/docker-compose.yml.j2`
+   (and `env.j2` if needed) plus a thin `roles/stacks/<name>/tasks/main.yml` that
+   renders the templates and includes the `docker_compose` role (see `arr` for a
+   reference). Use `nfs_mount` if the stack needs NAS storage.
+2. **Variables** — add `group_vars/<name>.yml` with the stack's settings.
+3. **VM + inventory** — add an entry to `vms` in `group_vars/all/vars.yml` and a
+   host under a new `<name>` child group in `inventory/hosts.yml`.
+4. **Wire it up** — add a play in `site.yml` mapping `hosts: <name>` to the stack
+   role, then `make provision && make deploy`.
 
-Installs Docker, mounts the NAS share at `/mnt/media`, and brings up the stack
-in `/opt/arr`.
+## The arr stack
 
-## 3. The stack
-
-| Service       | Port | Purpose                                    |
-|---------------|------|--------------------------------------------|
-| qBittorrent   | 8080 | Download client                            |
-| Prowlarr      | 9696 | Indexer manager (add Nyaa + AnimeTosho)    |
-| Radarr        | 7878 | Movies                                     |
-| Sonarr        | 8989 | TV shows + anime (one instance)            |
-| Recyclarr     | —    | Auto-applies TRaSH quality/anime profiles  |
-| Jellyseerr    | 5055 | Requests, wired to the Jellyfin LXC        |
+| Service     | Port | Purpose                                    |
+|-------------|------|--------------------------------------------|
+| qBittorrent | 8080 | Download client                            |
+| Prowlarr    | 9696 | Indexer manager (add Nyaa + AnimeTosho)    |
+| Radarr      | 7878 | Movies                                     |
+| Sonarr      | 8989 | TV shows + anime (single instance)         |
+| Jellyseerr  | 5055 | Requests, wired to the Jellyfin LXC        |
+| Shoko       | 8111 | Anime metadata (pairs with Shokofin)       |
+| Recyclarr   | —    | Auto-applies TRaSH quality/anime profiles  |
 
 Media lives under one NFS mount (`/mnt/media` -> `/data` in containers) so the
 *arrs hardlink from `downloads/` into the library instead of copying.
@@ -74,7 +83,7 @@ Media lives under one NFS mount (`/mnt/media` -> `/data` in containers) so the
 ### Anime setup
 
 A single Sonarr handles both standard TV and anime (Sonarr v4 manages anime via
-per-series settings, so a second instance isn't needed).
+per-series settings).
 
 1. In Prowlarr, add **Nyaa** and **AnimeTosho**, sync indexers to Sonarr.
 2. Boot each service once, copy its API key (Settings → General).
@@ -82,9 +91,8 @@ per-series settings, so a second instance isn't needed).
    ```bash
    cd /opt/arr && docker compose run --rm recyclarr sync
    ```
-   Recyclarr creates both a standard TV profile and an `[Anime]` profile.
 4. For each anime show in Sonarr: set **Series Type = Anime** and assign the
    `[Anime]` quality profile.
 
-For top-tier anime metadata in Jellyfin, uncomment the **Shoko** service in the
-compose template and add the **Shokofin** plugin to Jellyfin.
+For anime metadata in Jellyfin, add the **Shokofin** plugin to Jellyfin and point
+it at the Shoko service.
