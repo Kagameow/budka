@@ -29,5 +29,5 @@ ping: ## Connectivity check against all hosts
 restart: ## Run the restart playbook
 	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/restart.yml
 
-prep-template: ## Add a cloud-init drive to the Proxmox template (run once)
+prep-template: ## Build the verified Ubuntu 26.04 LTS cloud template
 	cd $(ANSIBLE_DIR) && ansible-playbook playbooks/prep-template.yml

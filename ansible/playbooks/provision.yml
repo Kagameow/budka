@@ -45,6 +45,7 @@
         memory: "{{ item.memory }}"
         agent: enabled=1
         ciuser: "{{ username }}"
+        ciupgrade: false
         sshkeys: "{{ lookup('file', vm_ssh_pubkey_file) }}"
         ipconfig:
           ipconfig0: "ip={{ item.ip }}/{{ vm_cidr }},gw={{ vm_gateway }}"

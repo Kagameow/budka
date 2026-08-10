@@ -9,7 +9,14 @@ pm_api_token_id: ansible
 pm_validate_certs: false            # homelab self-signed cert
 
 pm_node: budka                      # Proxmox node to build on
-pm_template: ubuntu-cloud           # cloud-init template to clone (needs an ide2 drive)
+pm_template: ubuntu-2604-cloud      # Ubuntu 26.04 LTS cloud-init template
+pm_template_vmid: 5001
+pm_template_release: "26.04"
+pm_template_build: "20260731"
+pm_template_image: ubuntu-26.04-server-cloudimg-amd64.img
+pm_template_image_url: https://cloud-images.ubuntu.com/releases/resolute/release-20260731/ubuntu-26.04-server-cloudimg-amd64.img
+pm_template_image_sha256: 9dc7c5363c0146a08ba0c9aa834d82c2c6dfbb1c471ad9a2f0aba1189e21be05
+pm_template_disk_size: 8G
 pm_storage: local-lvm               # storage for the clone + disk
 pm_root_disk_bus: scsi0             # root disk bus on the template
 

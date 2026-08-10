@@ -17,7 +17,7 @@ budka/
     │   └── arr.yml               # arr stack config (scoped to the arr group)
     ├── playbooks/
     │   ├── provision.yml         # create VMs on Proxmox (loops the vms list)
-    │   ├── prep-template.yml     # one-time: add a cloud-init drive to a template
+    │   ├── prep-template.yml     # build the verified Ubuntu cloud template
     │   ├── site.yml              # configure hosts + deploy stacks
     │   ├── ping.yml / restart.yml
     └── roles/
@@ -37,8 +37,9 @@ cp ansible/group_vars/all/secrets.yml.example \
    ansible/group_vars/all/secrets.yml       # add the Proxmox API token
 ```
 
-The `pm_template` must have a cloud-init drive (`ide2`); if not, run
-`make prep-template` once.
+Run `make prep-template` once to build the verified Ubuntu 26.04 LTS template.
+The image build and SHA-256 are pinned in `group_vars/all/vars.yml`; the task is
+idempotent and refuses to overwrite an unrelated or differently-versioned VMID.
 
 ## Usage
 
