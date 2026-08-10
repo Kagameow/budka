@@ -12,8 +12,10 @@
       - path: "{{ media_mount }}"
         src: "{{ nfs_server }}:{{ nfs_export }}"
         opts: "{{ nfs_mount_opts }}"
-        owner: "{{ arr_puid }}"
-        group: "{{ arr_pgid }}"
+        # UNAS squashes remote root to 977:988; ownership changes are rejected.
+        # PGID 988 gives containers write access through the existing group.
+        writable_uid: 977
+        dir_mode: "0775"
         subdirs: "{{ media_subdirs }}"
 
 - name: Create the stack + config directories

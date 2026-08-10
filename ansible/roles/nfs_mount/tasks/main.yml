@@ -5,7 +5,6 @@
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: directory
-    mode: "0755"
   loop: "{{ nfs_mounts }}"
   loop_control:
     label: "{{ item.path }}"
@@ -25,9 +24,19 @@
   ansible.builtin.file:
     path: "{{ item.0.path }}/{{ item.1 }}"
     state: directory
-    owner: "{{ item.0.owner | default(omit) }}"
-    group: "{{ item.0.group | default(omit) }}"
-    mode: "{{ item.0.dir_mode | default('0775') }}"
   loop: "{{ nfs_mounts | subelements('subdirs', skip_missing=True) }}"
   loop_control:
     label: "{{ item.0.path }}/{{ item.1 }}"
+  register: nfs_subdirectories
+
+- name: Set permissions on writable NFS sub-directories
+  ansible.builtin.file:
+    path: "{{ item.item.0.path }}/{{ item.item.1 }}"
+    state: directory
+    mode: "{{ item.item.0.dir_mode | default('0775') }}"
+  loop: "{{ nfs_subdirectories.results }}"
+  loop_control:
+    label: "{{ item.item.0.path }}/{{ item.item.1 }}"
+  when: >-
+    item.changed or
+    (item.item.0.writable_uid is defined and item.uid == item.item.0.writable_uid)

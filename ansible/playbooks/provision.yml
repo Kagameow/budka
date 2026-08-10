@@ -13,8 +13,8 @@
   hosts: localhost
   gather_facts: false
   vars_files:
-    - ../group_vars/all/vars.yml
-    - ../group_vars/all/secrets.yml
+    - ../inventory/group_vars/all/vars.yml
+    - ../inventory/group_vars/all/secrets.yml
   module_defaults:
     group/community.proxmox.proxmox:
       api_host: "{{ pm_api_host }}"
@@ -23,10 +23,19 @@
       api_token_secret: "{{ pm_api_token_secret }}"
       validate_certs: "{{ pm_validate_certs }}"
   tasks:
+    - name: Validate VM definitions
+      ansible.builtin.assert:
+        that:
+          - (vms | map(attribute='vmid') | unique | length) == (vms | length)
+          - (vms | map(attribute='name') | unique | length) == (vms | length)
+          - (vms | map(attribute='ip') | unique | length) == (vms | length)
+        fail_msg: "VMIDs, names, and IP addresses must be unique in the vms list."
+
     - name: Clone template into each VM
       community.proxmox.proxmox_kvm:
         node: "{{ pm_node }}"
         clone: "{{ item.template | default(pm_template) }}"
+        newid: "{{ item.vmid }}"
         name: "{{ item.name }}"
         full: true
         storage: "{{ item.storage | default(pm_storage) }}"
@@ -35,11 +44,11 @@
       loop: "{{ vms }}"
       loop_control:
         label: "{{ item.name }}"
-      register: clone_results
 
     - name: Apply hardware and cloud-init before first boot
       community.proxmox.proxmox_kvm:
         node: "{{ pm_node }}"
+        vmid: "{{ item.vmid }}"
         name: "{{ item.name }}"
         cores: "{{ item.cores }}"
         memory: "{{ item.memory }}"
@@ -51,6 +60,7 @@
           ipconfig0: "ip={{ item.ip }}/{{ vm_cidr }},gw={{ vm_gateway }}"
         nameservers:
           - "{{ vm_nameserver }}"
+        update: true
         state: present
       loop: "{{ vms }}"
       loop_control:
@@ -65,15 +75,16 @@
         validate_certs: "{{ pm_validate_certs }}"
         vmid: "{{ item.vmid }}"
         disk: "{{ pm_root_disk_bus }}"
-        size: "{{ (vms | selectattr('name', 'equalto', item.item.name) | first).disk }}"
+        size: "{{ item.disk }}"
         state: resized
-      loop: "{{ clone_results.results }}"
+      loop: "{{ vms }}"
       loop_control:
-        label: "{{ item.item.name }}"
+        label: "{{ item.name }}"
 
     - name: Start each VM
       community.proxmox.proxmox_kvm:
         node: "{{ pm_node }}"
+        vmid: "{{ item.vmid }}"
         name: "{{ item.name }}"
         state: started
       loop: "{{ vms }}"

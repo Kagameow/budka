@@ -6,7 +6,7 @@ nfs_default_opts: "rw,hard,intr,vers=3,rsize=131072,wsize=131072"
 #   path:    local mountpoint
 #   src:     "server:/export/path"
 #   opts:    (optional) mount options; falls back to nfs_default_opts
-#   owner:   (optional) owner for created subdirs
-#   group:   (optional) group for created subdirs
+#   writable_uid: (optional) UID allowed to manage modes on squashed NFS
+#   dir_mode: (optional) mode applied to new/writable subdirs (default 0775)
 #   subdirs: (optional) list of sub-directories to create under path
 nfs_mounts: []

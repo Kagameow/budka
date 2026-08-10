@@ -7,13 +7,13 @@
   become: true
   gather_facts: false
   vars_files:
-    - ../group_vars/all/vars.yml
+    - ../inventory/group_vars/all/vars.yml
   vars:
     template_image_dir: /var/lib/vz/template/iso
     template_image_path: "{{ template_image_dir }}/{{ pm_template_image }}"
     template_prepared_path: "{{ template_image_dir }}/{{ pm_template }}-prepared.img"
     template_config_path: "/etc/pve/qemu-server/{{ pm_template_vmid }}.conf"
-    template_marker: "managed-by=budka;ubuntu={{ pm_template_release }};build={{ pm_template_build }};sha256={{ pm_template_image_sha256 }}"
+    template_marker: "managed-by=budka;ubuntu={{ pm_template_release }};build={{ pm_template_build }};revision={{ pm_template_revision }};sha256={{ pm_template_image_sha256 }}"
 
   tasks:
     - name: Check whether the target VMID already exists
@@ -98,6 +98,10 @@
               - cloud-init clean --logs
               - --run-command
               - truncate -s 0 /etc/machine-id
+              - --run-command
+              - mkdir -p /etc/default/grub.d && printf '%s\n' 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT net.ifnames=0 biosdevname=0"' > /etc/default/grub.d/99-budka-network-names.cfg
+              - --run-command
+              - update-grub
           environment:
             LIBGUESTFS_BACKEND: direct
 

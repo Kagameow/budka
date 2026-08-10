@@ -11,10 +11,11 @@ by NAS storage over NFS; Jellyfin runs separately in its own LXC.
 budka/
 ├── Makefile                     # common operations (make help)
 └── ansible/
-    ├── inventory/hosts.yml       # Proxmox node + stack hosts (grouped)
-    ├── group_vars/
-    │   ├── all/                  # global config; secrets.yml (gitignored)
-    │   └── arr.yml               # arr stack config (scoped to the arr group)
+    ├── inventory/
+    │   ├── hosts.yml             # Proxmox node + stack hosts (grouped)
+    │   └── group_vars/
+    │       ├── all/              # global config; secrets.yml (gitignored)
+    │       └── arr.yml           # arr stack config (scoped to the arr group)
     ├── playbooks/
     │   ├── provision.yml         # create VMs on Proxmox (loops the vms list)
     │   ├── prep-template.yml     # build the verified Ubuntu cloud template
@@ -35,8 +36,8 @@ budka/
 brew install mise                          # one-time per Mac
 mise install                               # pinned Python + uv
 mise run bootstrap                         # locked Python deps + collections
-cp ansible/group_vars/all/secrets.yml.example \
-   ansible/group_vars/all/secrets.yml       # add the Proxmox API token
+cp ansible/inventory/group_vars/all/secrets.yml.example \
+   ansible/inventory/group_vars/all/secrets.yml # add the Proxmox API token
 ```
 
 Budka keeps its controller environment project-local: mise pins Python and uv,
@@ -51,7 +52,7 @@ idempotent and refuses to overwrite an unrelated or differently-versioned VMID.
 
 ```bash
 mise run check       # imports, inventory, and playbook syntax
-mise run provision   # create VMs defined in group_vars/all/vars.yml
+mise run provision   # create VMs defined in inventory/group_vars/all/vars.yml
 mise run deploy      # configure hosts and bring up their stacks
 mise run dry-run     # preview deploy changes
 ```
@@ -69,8 +70,9 @@ roles (`common`, `docker`) to every stack host, then each host's stack role.
    (and `env.j2` if needed) plus a thin `roles/stacks/<name>/tasks/main.yml` that
    renders the templates and includes the `docker_compose` role (see `arr` for a
    reference). Use `nfs_mount` if the stack needs NAS storage.
-2. **Variables** — add `group_vars/<name>.yml` with the stack's settings.
-3. **VM + inventory** — add an entry to `vms` in `group_vars/all/vars.yml` and a
+2. **Variables** — add `inventory/group_vars/<name>.yml` with the stack's settings.
+3. **VM + inventory** — reserve a unique VMID, add an entry to `vms` in
+   `inventory/group_vars/all/vars.yml` and a
    host under a new `<name>` child group in `inventory/hosts.yml`.
 4. **Wire it up** — add a play in `site.yml` mapping `hosts: <name>` to the stack
    role, then `make provision && make deploy`.
