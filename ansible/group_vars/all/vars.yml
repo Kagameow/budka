@@ -12,14 +12,23 @@ pm_template: ubuntu-cloud          # cloud-init template to clone (needs a cloud
 pm_storage: local-lvm              # storage for the clone + disk
 pm_root_disk_bus: scsi0            # root disk bus on the template (scsi0/virtio0/sata0)
 
-# VM specs
-vm_name: arr-stack
-vm_cores: 4
-vm_memory: 8192
-vm_disk_size: 40G
+# VMs to provision. Each entry drives one clone; per-VM overrides for template
+# and storage are optional and fall back to the pm_* defaults above.
+#   name    VM name on Proxmox (also its inventory hostname)
+#   ip      static IP (cloud-init); host joins the 'stacks' group automatically
+#   cores   vCPU count
+#   memory  RAM in MB
+#   disk    root disk size after resize
+#   groups  extra inventory groups (maps the host to its stack role in site.yml)
+vms:
+  - name: arr-stack
+    ip: 192.168.2.50
+    cores: 4
+    memory: 8192
+    disk: 40G
+    groups: [arr]
 
-# VM networking (cloud-init) — must match inventory ansible_host below
-vm_ip: 192.168.2.50
+# Shared VM networking + cloud-init settings applied to every VM above.
 vm_cidr: 24
 vm_gateway: 192.168.2.1
 vm_nameserver: 192.168.2.1
