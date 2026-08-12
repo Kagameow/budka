@@ -1,5 +1,3 @@
-# Budka homelab command aliases. Run from the repository root.
-
 .PHONY: help deps provision deploy ping restart prep-template check
 
 help: ## Show this help
