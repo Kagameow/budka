@@ -98,13 +98,16 @@ A single Sonarr handles both standard TV and anime (Sonarr v4 manages anime via
 per-series settings).
 
 1. In Prowlarr, add **Nyaa** and **AnimeTosho**, sync indexers to Sonarr.
-2. Boot each service once, copy its API key (Settings → General).
-3. Put the keys in `/opt/arr/config/recyclarr/recyclarr.yml`, then:
+2. Boot each service once so its API key is generated. Ansible reads the key
+   from Sonarr's local config when rendering Recyclarr's managed config.
+3. Sync the maintained anime profiles and custom formats:
    ```bash
-   cd /opt/arr && docker compose run --rm recyclarr sync
+   cd /opt/arr && docker compose run --rm recyclarr sync sonarr
    ```
-4. For each anime show in Sonarr: set **Series Type = Anime** and assign the
-   `[Anime]` quality profile.
+4. For each anime show in Sonarr, set **Series Type = Anime**. Use
+   `Anime 1080p Encodes` by default and assign `Anime 4K Preferred Encodes`
+   only to selected series. Both profiles reject remuxes; the 4K profile
+   permits encoded 2160p releases with 1080p fallback.
 
 For anime metadata in Jellyfin, add the **Shokofin** plugin to Jellyfin and point
 it at the Shoko service.

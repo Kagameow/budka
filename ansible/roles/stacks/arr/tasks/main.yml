@@ -28,6 +28,7 @@
   loop:
     - { path: "{{ arr_stack_dir }}", owner: "{{ username }}", group: "{{ username }}", mode: "0755" }
     - { path: "{{ arr_stack_dir }}/config/recyclarr", owner: "{{ arr_puid }}", group: "{{ arr_pgid }}", mode: "0755" }
+    - { path: "{{ arr_stack_dir }}/config/recyclarr/configs", owner: "{{ arr_puid }}", group: "{{ arr_pgid }}", mode: "0755" }
   loop_control:
     label: "{{ item.path }}"
 
@@ -49,10 +50,25 @@
     mode: "0640"
   notify: Recreate arr stack
 
+- name: Read service configs for Recyclarr API keys
+  ansible.builtin.slurp:
+    src: "{{ arr_stack_dir }}/config/{{ item }}/config.xml"
+  loop:
+    - sonarr
+  register: arr_service_configs
+  no_log: true
+
+- name: Resolve Recyclarr API keys
+  ansible.builtin.set_fact:
+    arr_sonarr_api_key: >-
+      {{ (arr_service_configs.results[0].content | b64decode
+          | regex_findall('<ApiKey>([^<]+)</ApiKey>')) | first }}
+  no_log: true
+
 - name: Render Recyclarr config (auto-applies TRaSH profiles)
   ansible.builtin.template:
     src: recyclarr.yml.j2
-    dest: "{{ arr_stack_dir }}/config/recyclarr/recyclarr.yml"
+    dest: "{{ arr_stack_dir }}/config/recyclarr/configs/main.yml"
     owner: "{{ arr_puid }}"
     group: "{{ arr_pgid }}"
     mode: "0644"
